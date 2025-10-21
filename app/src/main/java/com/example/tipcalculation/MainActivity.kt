@@ -25,10 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tipcalculation.ui.theme.TipCalculationTheme
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,11 +49,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Order(modifier: Modifier = Modifier)
-{
+fun Order(modifier: Modifier = Modifier) {
     var orderAmount by remember { mutableStateOf("") }
     var Count by remember { mutableStateOf("") }
     var sliderValue by remember { mutableStateOf(0f) }
+
     val discount = when (Count.toIntOrNull() ?: 0) {
         in 1..2 -> 3
         in 3..5 -> 5
@@ -59,6 +61,25 @@ fun Order(modifier: Modifier = Modifier)
         in 11..Int.MAX_VALUE -> 10
         else -> 0
     }
+
+    // Функция для расчета итоговой суммы
+    fun calculateTotalAmount(): Pair<Double, Double> {
+        val amount = orderAmount.toDoubleOrNull() ?: 0.0
+        val tipPercentage = sliderValue
+
+        // Сумма без учета скидки
+        val amountWithoutDiscount = amount + (amount * tipPercentage / 100)
+
+        // Сумма с учетом скидки
+        val discountAmount = amount * discount / 100
+        val amountAfterDiscount = amount - discountAmount
+        val amountWithDiscount = amountAfterDiscount + (amountAfterDiscount * tipPercentage / 100)
+
+        return Pair(amountWithoutDiscount, amountWithDiscount)
+    }
+
+    val (totalWithoutDiscount, totalWithDiscount) = calculateTotalAmount()
+
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier
@@ -87,10 +108,17 @@ fun Order(modifier: Modifier = Modifier)
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(
                         fontSize = 14.sp,
-                        color = Color.Black)
+                        color = Color.Black
+                    )
                 )
             }
+            Text(
+                text = "руб.",
+                fontSize = 15.sp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "Количество блюд:",
@@ -113,13 +141,15 @@ fun Order(modifier: Modifier = Modifier)
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(
                         fontSize = 14.sp,
-                        color = Color.Black)
+                        color = Color.Black
+                    )
                 )
             }
         }
+
         Column {
             Text(
-                text = "Чаевые:",
+                text = "Чаевые: ${sliderValue.roundToInt()}%",
                 fontSize = 15.sp,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
@@ -134,10 +164,11 @@ fun Order(modifier: Modifier = Modifier)
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "0")
-                Text(text = "25")
+                Text(text = "0%")
+                Text(text = "25%")
             }
         }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth(),
@@ -145,10 +176,9 @@ fun Order(modifier: Modifier = Modifier)
             Text(
                 text = "Скидка:",
                 fontSize = 20.sp,
-                modifier=modifier.padding(top = 10.dp)
+                modifier = modifier.padding(top = 10.dp)
             )
-            Row()
-            {
+            Row {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     androidx.compose.material3.RadioButton(
                         selected = discount == 3,
@@ -183,13 +213,40 @@ fun Order(modifier: Modifier = Modifier)
                 }
             }
         }
+
+        // Отображение результатов расчета
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp)
+                .background(Color(0xFFF0F0F0))
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Результаты расчета:",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            Text(
+                text = "Сумма без скидки: ${"%.2f".format(totalWithoutDiscount)} руб.",
+                fontSize = 16.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+
+            Text(
+                text = "Сумма со скидкой ${discount}%: ${"%.2f".format(totalWithDiscount)} руб.",
+                fontSize = 16.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
     }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun OrderPreview()
-{
+fun OrderPreview() {
     TipCalculationTheme {
         Order()
     }
